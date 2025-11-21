@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>対話型ダイエットクイズ</title>
+<style>
+body {
+ font-family: "Hiragino Kaku Gothic ProN", sans-serif;
+ background: #fff0f6;
+ color: #333;
+ padding: 20px;
+ max-width: 800px;
+ margin: auto;
+}
+h1 {
+ text-align: center;
+ color: #ec7f81;
+}
+.quiz-box {
+ background: #fff;
+ border-radius: 12px;
+ padding: 20px;
+ box-shadow: 0 0 10px rgba(0,0,0,0.1);
+ margin-bottom: 30px;
+}
+.question {
+ font-size: 1.1em;
+ margin-bottom: 10px;
+}
+.btns {
+ margin-bottom: 10px;
+}
+.btn {
+ display: inline-block;
+ padding: 8px 16px;
+ margin: 4px;
+ border: none;
+ border-radius: 8px;
+ background: #ec7f81;
+ color: white;
+ cursor: pointer;
+}
+.btn:hover {
+ background: #d6666f;
+}
+.result {
+ margin-top: 10px;
+ font-weight: bold;
+}
+.explanation {
+ margin-top: 10px;
+ background: #fff5f6;
+ padding: 10px;
+ border-left: 5px solid #ec7f81;
+ border-radius: 4px;
+}
+.call {
+ margin-top: 5px;
+ font-style: italic;
+}
+.dialog {
+ margin-top: 10px;
+ font-size: 0.95em;
+ color: #555;
+ background: #fdf0f3;
+ border-left: 4px solid #ec7f81;
+ padding: 8px;
+ border-radius: 4px;
+}
+#score-area {
+ text-align: center;
+ margin-top: 40px;
+}
+#restart {
+ margin-top: 20px;
+ padding: 10px 20px;
+ border: none;
+ border-radius: 8px;
+ background: #ec7f81;
+ color: white;
+ cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<h1>対話型ダイエットクイズ</h1>
+
+<div id="quiz"></div>
+
+<div id="score-area" style="display:none;">
+ <p id="score-text"></p>
+ <button id="restart">もう一回やる</button>
+ <p class="call">無理せず、自分のペースで。あなたの身体はあなたの味方だよ。</p>
+</div>
+
+<script>
+const quizzes = [
+ {question:"1｜食べる量を控えれば運動をしなくてもいい",correct:false,explanation:"食事を減らしても運動量が少なければ余ったエネルギーが脂肪として蓄積しやすくなります。健康的に痩せるには、食事と運動のバランスが必要です。",call:"「食べないだけのダイエットは体力も気力も奪います。体を動かしながら無理なく進めよう！」",dialog:"今日、自分はどれくらい体を動かしたかな？友達と話してみよう。",url:"https://www.mhlw.go.jp/content/12200000/000963488.pdf"},
+ {question:"2｜1ヶ月に1〜2キロ落とすのが理想的な痩せ方である",correct:true,explanation:"急激に体重を落とすと筋肉が減り基礎代謝が低下。ゆっくりが安全で持続しやすい。",call:"「“ゆっくり痩せる”ほうが結果的に早くキレイになれるよ。」",dialog:"自分の理想のペースを考えてみよう。友達にも聞いてみよう。",url:"https://www.healthline.com/nutrition/losing-weight-too-fast"},
+ {question:"3｜マンジャロダイエット・下剤ダイエット・腸内洗浄ダイエットは医療的に推奨される",correct:false,explanation:"体重は減るが筋肉や水分が失われ、栄養失調やホルモン異常、メンタル不調の危険が高い方法です。",call:"「体重より“健康”を失うダイエットは絶対NG。身体は大切に。」",dialog:"極端な方法を試した経験はあるかな？どう感じた？",url:"https://www.tanaka-heart.jp/beauty/menu/diet/diet-english/index.html"},
+ {question:"4｜自転車運動はやせやすい",correct:false,explanation:"自転車は続けやすい運動だが短時間では消費カロリーが少なく、継続が必要です。",call:"「“楽しく続けられる運動”がいちばん効果が出るよ！」",dialog:"自分が楽しい運動は何か考えてみよう。",url:"https://undraw.co/illustration/fitness"},
+ {question:"5｜筋肉を増やすと痩せやすくなる",correct:true,explanation:"筋肉は代謝が高く、筋肉量が増えるとエネルギーを使いやすくなります。",call:"「細いだけじゃなく“動ける身体”を目指すとキレイが続く！」",dialog:"筋トレや体を動かす習慣はあるかな？友達とアイデアを共有してみよう。",url:"https://www.baddie.health/guide/does-muscle-increase-metabolism"},
+ {question:"6｜早食いすると摂取カロリーが減少する",correct:false,explanation:"早食いは満腹中枢が働く前に食べ過ぎる傾向。ゆっくり噛むのが大切。",call:"「まずは“ゆっくり食べる”から。小さな習慣が大きな変化になるよ。」",dialog:"今日の食事はゆっくり食べられたかな？",url:"https://www.mhlw.go.jp/content/12200000/000963488.pdf"},
+ {question:"7｜和風料理は洋風料理より脂肪が少ない",correct:true,explanation:"和食は野菜・魚・大豆製品が中心で、脂肪が比較的少なめ。",call:"「バランスよく食べて、無理な制限は不要！」",dialog:"今日の食事は和食？洋食？友達と比べてみよう。",url:"https://irasutoya.com/"},
+ {question:"8｜パンより白米が良い",correct:true,explanation:"ご飯は脂肪になりにくく腹持ちも良い。パンや麺より余計な脂質が少ない。",call:"「糖質ゼロにする必要はない。正しい糖質は味方！」",dialog:"今日の主食は何だった？友達と比べてみるのも楽しいね。",url:"https://www.healthline.com/nutrition/healthy-carbs-grains"},
+ {question:"9｜ストレスは太りやすさと関係する",correct:true,explanation:"ストレスが続くとホルモンバランスが崩れ、食欲増進、代謝低下、睡眠障害が起こりやすい。",call:"「心の健康もダイエットの大切な一部だよ。」",dialog:"最近ストレスが多かった？どうやって解消してるか話してみよう。",url:"https://www.healthline.com/health/stress/stress-and-weight-gain"},
+ {question:"10｜水を飲むとむくんで太る",correct:false,explanation:"むくみは水ではなく塩分の摂りすぎや血行不良が原因。水分を控えるほど逆にむくみやすい。",call:"「水は敵じゃない！しっかり飲んで巡りの良い身体にしていこう。」",dialog:"今日どれくらい水を飲めたかな？",url:"https://www.mhlw.go.jp/content/12200000/000963488.pdf"}
+];
+
+let score = 0;
+let current = 0;
+
+const quizDiv = document.getElementById("quiz");
+
+function renderQuiz() {
+ quizDiv.innerHTML = "";
+ const q = quizzes[current];
+ const box = document.createElement("div");
+ box.className = "quiz-box";
+
+ const questionEl = document.createElement("div");
+ questionEl.className = "question";
+ questionEl.textContent = q.question;
+ box.appendChild(questionEl);
+
+ const btns = document.createElement("div");
+ btns.className = "btns";
+
+ ["YES","NO"].forEach(ans=>{
+ const btn = document.createElement("button");
+ btn.className="btn";
+ btn.textContent=ans;
+ btn.onclick = ()=>checkAnswer(ans==="YES");
+ btns.appendChild(btn);
+ });
+
+ box.appendChild(btns);
+
+ const resultEl = document.createElement("div");
+ resultEl.className="result";
+ box.appendChild(resultEl);
+
+ const explanationEl = document.createElement("div");
+ explanationEl.className="explanation";
+ explanationEl.style.display="none";
+ box.appendChild(explanationEl);
+
+ const dialogEl = document.createElement("div");
+ dialogEl.className="dialog";
+ dialogEl.style.display="none";
+ box.appendChild(dialogEl);
+
+ quizDiv.appendChild(box);
+}
+
+function checkAnswer(userAnswer){
+ const q=quizzes[current];
+ const box = quizDiv.firstElementChild;
+ const resultEl=box.querySelector(".result");
+ const explanationEl=box.querySelector(".explanation");
+ const dialogEl=box.querySelector(".dialog");
+
+ if(userAnswer===q.correct){
+ resultEl.textContent="正解！ ";
+ score++;
+ } else {
+ resultEl.textContent="残念、不正解…";
+ }
+
+ explanationEl.innerHTML=`<p>${q.explanation}</p><p><a href="${q.url}" target="_blank" rel="noopener noreferrer">詳しくはこちら</a></p><p class="call">${q.call}</p>`;
+ explanationEl.style.display="block";
+
+ dialogEl.textContent=q.dialog;
+ dialogEl.style.display="block";
+
+ if(current<quizzes.length-1){
+ current++;
+ const nextBtn=document.createElement("button");
+ nextBtn.textContent="次へ";
+ nextBtn.className="btn";
+ nextBtn.onclick=()=>renderQuiz();
+ box.appendChild(nextBtn);
+ } else {
+ showScore();
+ }
+}
+
+function showScore(){
+ quizDiv.style.display="none";
+ const scoreArea=document.getElementById("score-area");
+ const scoreText=document.getElementById("score-text");
+ scoreText.textContent=`あなたのスコア：${score}/${quizzes.length}`;
+ scoreArea.style.display="block";
+}
+
+document.getElementById("restart").onclick=()=>{
+ score=0;
+ current=0;
+ quizDiv.style.display="block";
+ document.getElementById("score-area").style.display="none";
+ renderQuiz();
+}
+
+renderQuiz();
+</script>
+</body>
+</html>
